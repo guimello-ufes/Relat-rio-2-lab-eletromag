@@ -1,0 +1,1938 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulações das Leis de Maxwell (Corrigido)</title>
+    
+    <script>
+        window.MathJax = {
+          tex: {
+            inlineMath: [['$', '$'], ['\\$$', '\\$$']],
+            displayMath: [['$$', '$$'], ['\\[', '\\]']]
+          }
+        };
+    </script>
+    <script type="text/javascript" id="MathJax-script" async
+            src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js">
+    </script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a3e 100%);
+            color: #e0e0e0;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, #60a5fa 0%, #a78bfa 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #9ca3af;
+            font-size: 1.1rem;
+        }
+
+        .tabs-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            background: rgba(255, 255, 255, 0.03);
+            padding: 10px;
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .tab-button {
+            flex: 1;
+            padding: 15px 25px;
+            font-size: 1rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.05);
+            color: #9ca3af;
+            border: 2px solid transparent;
+        }
+
+        .tab-button:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: #e0e0e0;
+        }
+
+        .tab-button.active {
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            color: white;
+            border-color: rgba(255, 255, 255, 0.2);
+            box-shadow: 0 5px 20px rgba(59, 130, 246, 0.3);
+        }
+
+        .simulation-content {
+            display: none;
+        }
+
+        .simulation-content.active {
+            display: block;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .canvas-container {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 15px;
+            padding: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        canvas {
+            width: 100%;
+            height: 600px;
+            border-radius: 10px;
+            background: #0a0a1a;
+            display: block;
+            cursor: default;
+        }
+
+        canvas.draggable {
+            cursor: grab;
+        }
+
+        canvas.dragging {
+            cursor: grabbing;
+        }
+
+        .controls-panel {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 15px;
+            padding: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .control-group label {
+            font-weight: 600;
+            color: #60a5fa;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        button {
+            padding: 15px 25px;
+            font-size: 1rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(59, 130, 246, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: #e0e0e0;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.1);
+            outline: none;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(59, 130, 246, 0.5);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            cursor: pointer;
+            border: none;
+        }
+
+        .value-display {
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #60a5fa;
+            padding: 10px;
+            background: rgba(96, 165, 250, 0.1);
+            border-radius: 8px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 10px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: #9ca3af;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
+
+        .stat-value.electric {
+            color: #60a5fa;
+        }
+
+        .stat-value.magnetic {
+            color: #f97316;
+        }
+
+        .stat-value.current {
+            color: #10b981;
+        }
+
+        .stat-value.emf {
+            color: #a78bfa;
+        }
+
+        .legend {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 15px;
+            padding: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .legend h3 {
+            color: #60a5fa;
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+        }
+
+        .legend-items {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .legend-color {
+            width: 30px;
+            height: 30px;
+            border-radius: 5px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .legend-text {
+            font-size: 0.9rem;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+        }
+
+        input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+        
+        .explanation-box {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 15px;
+            padding: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            margin-top: 20px;
+        }
+
+        .explanation-header {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #60a5fa;
+            cursor: pointer;
+            padding: 12px;
+            background: rgba(96, 165, 250, 0.1);
+            border-radius: 8px;
+            transition: background 0.3s ease;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .explanation-header:hover {
+            background: rgba(96, 165, 250, 0.2);
+        }
+        
+        .explanation-content {
+            display: none;
+            margin-top: 15px;
+            padding-left: 10px;
+            border-left: 3px solid #60a5fa;
+        }
+
+        .explanation-content h3 {
+            color: #a78bfa;
+            margin-top: 15px;
+            margin-bottom: 5px;
+        }
+
+        .explanation-content p {
+            margin-bottom: 10px;
+            color: #d1d5db;
+            line-height: 1.6;
+        }
+
+        .info-box {
+            background: rgba(167, 139, 250, 0.1);
+            border: 1px solid rgba(167, 139, 250, 0.3);
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 10px;
+        }
+
+        .info-box p {
+            color: #e0e0e0;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .stats {
+                grid-template-columns: repeat(3, 1fr);
+            }
+
+            .tabs-container {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+
+        <header>
+            <h1>Simulações das Leis de Maxwell</h1>
+            <p class="subtitle">Explorando o Eletromagnetismo Interativo</p>
+        </header>
+
+        <div class="tabs-container">
+            <button class="tab-button active" data-tab="maxwell">
+                Lei de Ampère-Maxwell<br>
+                <small style="font-size: 0.8rem; opacity: 0.8;">Corrente de Deslocamento</small>
+            </button>
+            <button class="tab-button" data-tab="faraday">
+                Lei de Faraday<br>
+                <small style="font-size: 0.8rem; opacity: 0.8;">Indução Eletromagnética</small>
+            </button>
+        </div>
+
+        <div id="maxwell-sim" class="simulation-content active">
+            <div class="main-content">
+                <div class="canvas-container">
+                    <canvas id="maxwellCanvas"></canvas>
+                </div>
+
+                <div class="controls-panel">
+                    <div class="control-group">
+                        <button id="toggleBtn" class="btn-primary">Iniciar Simulação</button>
+                        <button id="resetBtn" class="btn-secondary">Reiniciar</button>
+                    </div>
+
+                    <div class="control-group">
+                        <label>Tensão da Bateria (V)</label>
+                        <input type="range" id="voltageSlider" min="1" max="12" value="9" step="0.5">
+                        <div class="value-display"><span id="voltageValue">9.0</span> V</div>
+                    </div>
+
+                    <div class="control-group">
+                        <label>Resistência (R)</label>
+                        <input type="range" id="rSlider" min="0.1" max="5" value="1" step="0.1">
+                        <div class="value-display"><span id="rValue">1.0</span> kΩ</div>
+                    </div>
+
+                    <div class="control-group">
+                        <label>Capacitância (C)</label>
+                        <input type="range" id="cSlider" min="0.5" max="10" value="2" step="0.5">
+                        <div class="value-display"><span id="cValue">2.0</span> mF</div>
+                    </div>
+
+                    <div class="control-group">
+                        <label>Visualizações</label>
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="showEField" checked>
+                            <label for="showEField">Campo Elétrico (E)</label>
+                        </div>
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="showBField" checked>
+                            <label for="showBField">Campo Magnético (B)</label>
+                        </div>
+                    </div>
+
+                    <div class="stats">
+                        <div class="stat-card">
+                            <div class="stat-label">Campo E</div>
+                            <div class="stat-value electric"><span id="eFieldValue">0</span> V/m</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Campo B</div>
+                            <div class="stat-value magnetic"><span id="bFieldValue">0.0</span> nT</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Carga</div>
+                            <div class="stat-value current"><span id="chargeValue">0.0</span> mC</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="legend">
+                <h3>Legenda e Conceitos</h3>
+                <div class="legend-items">
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #3b82f6;"></div>
+                        <div class="legend-text">Campo Elétrico (E) - Entre as placas</div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #f97316;"></div>
+                        <div class="legend-text">Campo Magnético (B) - Ao redor do fio e no vão</div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #10b981;"></div>
+                        <div class="legend-text">Corrente (J) - Fluxo de elétrons no fio</div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #a78bfa;"></div>
+                        <div class="legend-text">Corrente de Deslocamento ($\partial E / \partial t$) - No vão</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="explanation-box">
+                <div class="explanation-header" id="expHeader">
+                    <span>Como as Leis de Maxwell aparecem aqui?</span>
+                    <span id="expIcon">[ + ]</span>
+                </div>
+            
+                <div class="explanation-content" id="expContent">
+                    <h3>① Lei de Gauss – Campo Elétrico ($ \nabla \cdot \mathbf{E} = \frac{\rho}{\varepsilon_0} $)</h3>
+                    <p>
+                        Conforme o capacitor carrega, cargas se acumulam nas placas (placa superior positiva, inferior negativa). A Lei de Gauss diz que cargas geram campo elétrico. Vemos isso como as linhas de <b>Campo Elétrico (azul)</b> aparecendo entre as placas, com intensidade proporcional à carga $q(t)$.
+                    </p>
+                
+                    <h3>② Lei de Gauss para o Magnetismo ($ \nabla \cdot \mathbf{B} = 0 $)</h3>
+                    <p>
+                        Esta lei afirma que não existem "cargas magnéticas" (monopolos). As linhas de <b>Campo Magnético (laranja)</b> são sempre loops fechados. Elas circulam o fio e o vão do capacitor, mas nunca começam ou terminam em um ponto.
+                    </p>
+                
+                    <h3>③ Lei de Ampère-Maxwell ($ \nabla \times \mathbf{B} = \mu_0 \mathbf{J} + \mu_0 \varepsilon_0 \frac{\partial \mathbf{E}}{\partial t} $)</h3>
+                    <p>
+                        Esta é a estrela da simulação. Ela diz que um campo magnético (B) é gerado por duas coisas:
+                        <br>1. <b>Correntes reais ($\mathbf{J}$):</b> O fluxo de elétrons no <b>fio (verde)</b>, $I(t)$, gera o <b>Campo Magnético (laranja)</b> ao redor do fio.
+                        <br>2. <b>Campos elétricos variáveis ($\frac{\partial \mathbf{E}}{\partial t}$):</b> No vão do capacitor, não há corrente real ($\mathbf{J}=0$). No entanto, como o <b>Campo Elétrico (azul)</b> está *variando* (crescendo), isso atua como uma <b>"Corrente de Deslocamento"</b> (que é igual a $I(t)$), gerando um <b>Campo Magnético (laranja)</b>.
+                    </p>
+                    <p><b>A intensidade do Campo B (laranja) é proporcional à corrente $I(t)$, que é máxima no início e cai para zero. A intensidade do Campo E (azul) é proporcional à carga $q(t)$, que começa em zero e vai até o máximo.</b></p>
+                </div>
+            </div>
+        </div>
+
+        <div id="faraday-sim" class="simulation-content">
+            <div class="main-content">
+                <div class="canvas-container">
+                    <canvas id="faradayCanvas" class="draggable"></canvas>
+                </div>
+
+                <div class="controls-panel">
+                    <div class="control-group">
+                        <button id="resetFaradayBtn" class="btn-secondary">Reiniciar Posição</button>
+                        <button id="togglePolarityBtn" class="btn-primary">Inverter Polaridade (N↔S)</button>
+                    </div>
+
+                    <div class="info-box">
+                        <p><strong>🧲 Arraste o imã</strong> através da bobina para ver a indução eletromagnética em ação!</p>
+                    </div>
+
+                    <div class="control-group">
+                        <label>Velocidade do Imã</label>
+                        <input type="range" id="magnetSpeedSlider" min="0.5" max="3" value="1.5" step="0.1">
+                        <div class="value-display"><span id="magnetSpeedValue">1.5</span>x</div>
+                    </div>
+
+                    <div class="control-group">
+                        <label>Número de Espiras</label>
+                        <input type="range" id="coilTurnsSlider" min="3" max="12" value="6" step="1">
+                        <div class="value-display"><span id="coilTurnsValue">6</span> espiras</div>
+                    </div>
+
+                    <div class="control-group">
+                        <label>Intensidade do Campo</label>
+                        <input type="range" id="fieldStrengthSlider" min="0.5" max="2" value="1" step="0.1">
+                        <div class="value-display"><span id="fieldStrengthValue">1.0</span>x</div>
+                    </div>
+
+                    <div class="stats">
+                        <div class="stat-card">
+                            <div class="stat-label">FEM Induzida</div>
+                            <div class="stat-value emf"><span id="emfValue">0.0</span> mV</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Corrente</div>
+                            <div class="stat-value current"><span id="inducedCurrentValue">0.0</span> mA</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Fluxo Φ</div>
+                            <div class="stat-value magnetic"><span id="fluxValue">0.0</span> mWb</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="legend">
+                <h3>Legenda e Conceitos</h3>
+                <div class="legend-items">
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: linear-gradient(135deg, #ef4444 0%, #991b1b 100%);"></div>
+                        <div class="legend-text">Polo Norte do Imã (N)</div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: linear-gradient(135deg, #3b82f6 0%, #1e3a8a 100%);"></div>
+                        <div class="legend-text">Polo Sul do Imã (S)</div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #f97316;"></div>
+                        <div class="legend-text">Linhas de Campo Magnético</div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #a78bfa;"></div>
+                        <div class="legend-text">Bobina / Espiras</div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #10b981;"></div>
+                        <div class="legend-text">Corrente Induzida</div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #facc15;"></div>
+                        <div class="legend-text">Lâmpada (Indicador de Corrente)</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="explanation-box">
+                <div class="explanation-header" id="faradayExpHeader">
+                    <span>Como a Lei de Faraday funciona aqui?</span>
+                    <span id="faradayExpIcon">[ + ]</span>
+                </div>
+            
+                <div class="explanation-content" id="faradayExpContent">
+                    <h3>Lei de Faraday da Indução Eletromagnética</h3>
+                    <p>
+                        A Lei de Faraday estabelece que: $$ \mathcal{E} = -\frac{d\Phi_B}{dt} $$
+                        Onde $\mathcal{E}$ é a força eletromotriz (FEM) induzida e $\Phi_B$ é o fluxo magnético através da bobina.
+                    </p>
+
+                    <h3>O que acontece na simulação?</h3>
+                    <p>
+                        1. <b>Imã em movimento:</b> Quando você arrasta o imã através da bobina, o <b>fluxo magnético</b> ($\Phi_B$) que passa pelas espiras está <b>variando</b>.
+                        <br>2. <b>Variação do fluxo:</b> Esta variação ($d\Phi_B/dt$) induz uma <b>força eletromotriz (FEM)</b> na bobina.
+                        <br>3. <b>Corrente induzida:</b> A FEM gera uma <b>corrente elétrica</b> que flui pela bobina, acendendo a lâmpada.
+                        <br>4. <b>Lei de Lenz:</b> A direção da corrente induzida é tal que se opõe à variação do fluxo magnético (por isso o sinal negativo na equação).
+                    </p>
+
+                    <h3>Fatores que afetam η FEM induzida:</h3>
+                    <p>
+                        • <b>Velocidade do imã:</b> Quanto mais rápido o imã se move, maior é $d\Phi_B/dt$ e maior a FEM.
+                        <br>• <b>Número de espiras:</b> Mais espiras = mais fluxo total = maior FEM.
+                        <br>• <b>Intensidade do campo:</b> Campo magnético mais forte = maior variação de fluxo.
+                        <br>• <b>Direção do movimento:</b> A FEM muda de sinal quando o imã se afasta da bobina.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+    document.addEventListener("DOMContentLoaded", () => {
+    
+        // ========================================
+        // TABS, CONTROLS, and INITIALIZATION
+        // ========================================
+        const tabButtons = document.querySelectorAll(".tab-button");
+        const simulations = document.querySelectorAll(".simulation-content");
+        
+        let isFaradaySimInitialized = false; // Flag to start Faraday sim only once
+        let activeTabName = 'maxwell'; // Maxwell is active by default
+
+        tabButtons.forEach((button) => {
+            button.addEventListener("click", () => {
+                const targetTab = button.getAttribute("data-tab");
+                activeTabName = targetTab; // Update the active tab name
+
+                tabButtons.forEach((btn) => btn.classList.remove("active"));
+                simulations.forEach((sim) => sim.classList.remove("active"));
+
+                button.classList.add("active");
+                const activeSim = document.getElementById(`${targetTab}-sim`);
+                activeSim.classList.add("active");
+
+                // Check which tab is now active and resize it
+                if (targetTab === 'maxwell') {
+                    resizeCanvas();
+                    // Maxwell animation loop is always running
+                } else if (targetTab === 'faraday') {
+                    resizeFaradayCanvas(); 
+                    
+                    // If this is the FIRST time clicking it, start its animation loop.
+                    if (!isFaradaySimInitialized) {
+                        animateFaraday(performance.now());
+                        isFaradaySimInitialized = true;
+                    }
+                }
+            });
+        });
+
+        // Global resize listener
+        window.addEventListener("resize", () => {
+            // Find out which sim is active and resize only that one
+            if (activeTabName === 'maxwell') {
+                resizeCanvas();
+            } else if (activeTabName === 'faraday') {
+                resizeFaradayCanvas();
+            }
+        });
+
+        // ========================================
+        // SIMULAÇÃO DE MAXWELL (maxwell-simulation.js)
+        // ========================================
+        const canvas = document.getElementById("maxwellCanvas");
+        const ctx = canvas.getContext("2d");
+
+        function resizeCanvas() {
+            const rect = canvas.getBoundingClientRect();
+            if (rect.width > 0 && rect.height > 0) {
+                canvas.width = rect.width;
+                canvas.height = rect.height;
+            }
+        }
+
+        // --- ESTADO E PARÂMETROS ---
+        let isRunning = false;
+        let globalTime = 0;
+        let simTime = 0;
+        let voltage = 9;
+        let R = 1000;
+        let C = 2e-3;
+        const d_plate = 0.01;
+        const r_bfield = 0.05;
+        const mu_0 = 1.25663706e-6;
+
+        // Histórico para o gráfico de Maxwell
+        let vcHistory = [];
+        let iHistory = [];
+        const maxMaxwellHistoryLength = 150; 
+
+        // --- DOM Elements ---
+        const toggleBtn = document.getElementById("toggleBtn");
+        const resetBtn = document.getElementById("resetBtn");
+        const voltageSlider = document.getElementById("voltageSlider");
+        const voltageValue = document.getElementById("voltageValue");
+        const rSlider = document.getElementById("rSlider");
+        const rValue = document.getElementById("rValue");
+        const cSlider = document.getElementById("cSlider");
+        const cValue = document.getElementById("cValue");
+        const eFieldValue = document.getElementById("eFieldValue");
+        const bFieldValue = document.getElementById("bFieldValue");
+        const chargeValue = document.getElementById("chargeValue");
+        const showEFieldCheckbox = document.getElementById("showEField");
+        const showBFieldCheckbox = document.getElementById("showBField");
+        const expHeader = document.getElementById("expHeader");
+        const expContent = document.getElementById("expContent");
+        const expIcon = document.getElementById("expIcon");
+        let showEField = true;
+        let showBField = true;
+
+        // --- Funções de Desenho (Maxwell) ---
+        function drawCircuit() {
+            const w = canvas.width;
+            const h = canvas.height;
+            const topY = h * 0.25;
+            const bottomY = h * 0.75;
+            const sourceX = w * 0.2;
+            const capX = w * 0.8;
+            const centerY = h / 2;
+            const sourceRadius = 30;
+            const switchX = sourceX + w * 0.2;
+            const switchY = topY;
+            const switchRadius = 10;
+            const capWidth = 140;
+            const capHeight = 10;
+            const capPlateY_top = centerY - 40;
+            const capPlateY_bottom = centerY + 40;
+            const switchOpen = !isRunning && simTime === 0;
+            const wireColor = !switchOpen ? "#10b981" : "#4b5563";
+
+            ctx.strokeStyle = "#facc15";
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(sourceX, centerY, sourceRadius, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.fillStyle = "#facc15";
+            ctx.font = "bold 30px sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("+", sourceX, centerY - 10);
+            ctx.fillText("−", sourceX, centerY + 25);
+            ctx.textAlign = "start";
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = wireColor;
+            ctx.beginPath();
+            ctx.moveTo(sourceX, centerY - sourceRadius);
+            ctx.lineTo(sourceX, topY);
+            ctx.lineTo(switchX, topY);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(sourceX, centerY + sourceRadius);
+            ctx.lineTo(sourceX, bottomY);
+            ctx.lineTo(capX, bottomY);
+            ctx.lineTo(capX, capPlateY_bottom);
+            ctx.stroke();
+            ctx.strokeStyle = switchOpen ? "#4b5563" : "#10b981";
+            ctx.beginPath();
+            ctx.moveTo(switchX, topY);
+            ctx.lineTo(capX, topY);
+            ctx.lineTo(capX, capPlateY_top);
+            ctx.stroke();
+            ctx.fillStyle = switchOpen ? "#ef4444" : "#10b981";
+            ctx.beginPath();
+            ctx.arc(switchX, switchY, switchRadius, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (switchOpen) {
+                ctx.strokeStyle = "#ef4444";
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.moveTo(switchX - 5, switchY - 5);
+                ctx.lineTo(switchX + 15, switchY - 15);
+                ctx.stroke();
+            }
+
+            const chargeFraction = Q_max > 0 ? current_q / Q_max : 0;
+            ctx.fillStyle = `rgba(239, 68, 68, ${0.4 + chargeFraction * 0.6})`;
+            ctx.fillRect(capX - capWidth / 2, capPlateY_top - capHeight / 2, capWidth, capHeight);
+            ctx.strokeStyle = "#ef4444";
+            ctx.lineWidth = 3;
+            ctx.strokeRect(capX - capWidth / 2, capPlateY_top - capHeight / 2, capWidth, capHeight);
+            const numCharges = Math.max(1, Math.floor(chargeFraction * 7));
+            const chargeSpacing = capWidth / (numCharges + 1);
+            if (chargeFraction > 0.01) {
+                for (let i = 0; i < numCharges; i++) {
+                    const x = capX - capWidth / 2 + chargeSpacing * (i + 1);
+                    ctx.fillText("+", x - 6, capPlateY_top - 20);
+                }
+            }
+            ctx.fillStyle = `rgba(59, 130, 246, ${0.4 + chargeFraction * 0.6})`;
+            ctx.fillRect(capX - capWidth / 2, capPlateY_bottom - capHeight / 2, capWidth, capHeight);
+            ctx.strokeStyle = "#3b82f6";
+            ctx.lineWidth = 3;
+            ctx.strokeRect(capX - capWidth / 2, capPlateY_bottom - capHeight / 2, capWidth, capHeight);
+            if (chargeFraction > 0.01) {
+                for (let i = 0; i < numCharges; i++) {
+                    const x = capX - capWidth / 2 + chargeSpacing * (i + 1);
+                    ctx.fillText("−", x - 6, capPlateY_bottom + 30);
+                }
+            }
+            if (isRunning && chargeFraction < 0.99) {
+                const arrowSpeed = 80;
+                const arrowOffset = (globalTime * arrowSpeed) % 100;
+                drawCurrentArrow(switchX + 30 + arrowOffset, topY, 0);
+                drawCurrentArrow(capX - 30 - arrowOffset, bottomY, Math.PI);
+            }
+            ctx.fillStyle = "#0a0a1a";
+            ctx.fillRect(sourceX - 22, centerY - sourceRadius - 28, 44, 20);
+            ctx.fillStyle = "#10b981";
+            ctx.font = "bold 16px sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText(`${voltage}V`, sourceX, centerY - sourceRadius - 15);
+            ctx.textAlign = "start";
+        }
+        function drawCurrentArrow(x, y, angle) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+            ctx.fillStyle = "#10b981";
+            ctx.beginPath();
+            ctx.moveTo(0, -6);
+            ctx.lineTo(12, 0);
+            ctx.lineTo(0, 6);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+        function drawElectricField(q, Q_max) {
+            if (!showEField) return;
+            const w = canvas.width;
+            const h = canvas.height;
+            const capX = w * 0.8;
+            const centerY = h / 2;
+            const capPlateY_top = centerY - 40;
+            const capPlateY_bottom = centerY + 40;
+            const fieldStrength = Q_max > 0 ? q / Q_max : 0;
+            if (fieldStrength < 0.01) return;
+            const numLines = 14;
+            const lineSpacing = 120 / numLines;
+            for (let i = 0; i < numLines; i++) {
+                const x = capX - 60 + i * lineSpacing;
+                const startY = capPlateY_top + 15;
+                const endY = capPlateY_bottom - 15;
+                const lineLength = (endY - startY) * fieldStrength;
+                const gradient = ctx.createLinearGradient(x, startY, x, startY + lineLength);
+                gradient.addColorStop(0, `rgba(59, 130, 246, ${fieldStrength})`);
+                gradient.addColorStop(1, `rgba(59, 130, 246, ${fieldStrength * 0.5})`);
+                ctx.strokeStyle = gradient;
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(x, startY);
+                ctx.lineTo(x, startY + lineLength);
+                ctx.stroke();
+                if (fieldStrength > 0.1 && i % 2 === 0) {
+                    ctx.fillStyle = `rgba(59, 130, 246, ${fieldStrength})`;
+                    ctx.beginPath();
+                    ctx.moveTo(x, startY + lineLength);
+                    ctx.lineTo(x - 5, startY + lineLength - 10);
+                    ctx.lineTo(x + 5, startY + lineLength - 10);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+            }
+            ctx.fillStyle = `rgba(59, 130, 246, ${Math.max(0.6, fieldStrength)})`;
+            ctx.font = "bold 20px sans-serif";
+            ctx.fillText("E", capX + 80, centerY);
+        }
+        function drawMagneticField(I, I_max) {
+            if (!showBField) return;
+            if (simTime === 0) return;
+            const w = canvas.width;
+            const h = canvas.height;
+            const capX = w * 0.8;
+            const sourceX = w * 0.2;
+            const topY = h * 0.25;
+            const bottomY = h * 0.75;
+            const centerY = h / 2;
+            const fieldStrength = I_max > 0 ? I / I_max : 0;
+            if (fieldStrength < 0.01) return;
+            const wireTopFieldX = sourceX + w * 0.2 + (capX - (sourceX + w * 0.2)) / 2;
+            drawMagneticCircles3D(wireTopFieldX, topY, fieldStrength, 4, true);
+            const wireBottomFieldX = sourceX + (capX - sourceX) / 2;
+            drawMagneticCircles3D(wireBottomFieldX, bottomY, fieldStrength, 4, true);
+            drawMagneticCircles3D(capX, centerY, fieldStrength, 5, false);
+            ctx.fillStyle = `rgba(249, 115, 22, ${Math.max(0.6, fieldStrength)})`;
+            ctx.font = "bold 18px sans-serif";
+            // ... (início da função drawMagneticField)
+            ctx.fillStyle = `rgba(249, 115, 22, ${Math.max(0.6, fieldStrength)})`;
+            ctx.font = "bold 18px sans-serif";
+            ctx.fillText("B (fio)", wireTopFieldX, topY - 50);
+
+            // --- INÍCIO DA MODIFICAÇÃO ---
+            // Movendo os rótulos para a direita para saírem da área dos campos
+            const labelX = capX + 125;
+            ctx.textAlign = "left"; // Garante o alinhamento à esquerda
+
+            // Cor do "B (vão)" já está definida
+            ctx.fillText("B (vão)", labelX, centerY - 10);
+            
+            ctx.fillStyle = `rgba(167, 139, 250, ${Math.max(0.6, fieldStrength)})`;
+            ctx.font = "bold 16px sans-serif";
+            ctx.fillText("∂E/∂t", labelX, centerY + 15);
+            
+            ctx.textAlign = "start"; // Reseta o alinhamento para o padrão
+            // --- FIM DA MODIFICAÇÃO ---
+        }
+        function drawMagneticCircles3D(centerX, centerY, strength, numCircles, isHorizontalWire) {
+            for (let i = 1; i <= numCircles; i++) {
+                const radius = 25 + i * 18;
+                const alpha = Math.max(0.1, strength * (1 - i / (numCircles + 3)));
+                const gradient = ctx.createRadialGradient(centerX, centerY - 5, radius * 0.3, centerX, centerY, radius);
+                gradient.addColorStop(0, `rgba(249, 115, 22, ${alpha * 1.2})`);
+                gradient.addColorStop(0.5, `rgba(249, 115, 22, ${alpha})`);
+                gradient.addColorStop(1, `rgba(249, 115, 22, ${alpha * 0.4})`);
+                let radiusX, radiusY;
+                if (isHorizontalWire) {
+                    radiusX = radius * 0.5;
+                    radiusY = radius;
+                } else {
+                    radiusX = radius;
+                    radiusY = radius * 0.5;
+                }
+                ctx.strokeStyle = `rgba(0, 0, 0, ${alpha * 0.3})`;
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.ellipse(centerX + 2, centerY + 2, radiusX, radiusY, 0, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.strokeStyle = gradient;
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.ellipse(centerX, centerY, radiusX, radiusY, 0, 0, Math.PI * 2);
+                ctx.stroke();
+                if (i % 2 === 1) {
+                    const numArrows = 4;
+                    for (let j = 0; j < numArrows; j++) {
+                        const baseAngle = (j * Math.PI * 2) / numArrows;
+                        const arrowAngle = baseAngle + ((globalTime * 1.5) % (Math.PI * 2));
+                        const arrowX = centerX + Math.cos(arrowAngle) * radiusX;
+                        const arrowY = centerY + Math.sin(arrowAngle) * radiusY;
+                        const depthFactor = 0.7 + 0.3 * Math.sin(arrowAngle);
+                        const arrowSize = 8 * depthFactor;
+                        ctx.save();
+                        ctx.translate(arrowX, arrowY);
+                        let rotationAngle;
+                        if (isHorizontalWire) {
+                            rotationAngle = arrowAngle;
+                        } else {
+                            rotationAngle = arrowAngle + Math.PI / 2;
+                        }
+                        ctx.rotate(rotationAngle);
+                        ctx.fillStyle = `rgba(0, 0, 0, ${alpha * 0.3})`;
+                        ctx.beginPath();
+                        ctx.moveTo(1, -arrowSize * 0.6 + 1);
+                        ctx.lineTo(arrowSize + 1, 1);
+                        ctx.lineTo(1, arrowSize * 0.6 + 1);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.fillStyle = `rgba(249, 115, 22, ${alpha * depthFactor})`;
+                        ctx.beginPath();
+                        ctx.moveTo(0, -arrowSize * 0.6);
+                        ctx.lineTo(arrowSize, 0);
+                        ctx.lineTo(0, arrowSize * 0.6);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.restore();
+                    }
+                }
+            }
+        }
+
+        // Função para desenhar o gráfico de RC
+        function drawMaxwellGraph() {
+            if (vcHistory.length < 2) return;
+            
+            const graphWidth = Math.min(300, canvas.width * 0.25);
+            const graphHeight = 120;
+            const graphX = canvas.width - graphWidth - 20;
+            const graphY = 20;
+            
+            // Fundo do gráfico
+            ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
+            ctx.fillRect(graphX, graphY, graphWidth, graphHeight);
+            
+            // Borda
+            ctx.strokeStyle = "rgba(96, 165, 250, 0.5)";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(graphX, graphY, graphWidth, graphHeight);
+            
+            // Título
+            ctx.fillStyle = "#60a5fa";
+            ctx.font = "bold 14px sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("Carga (V) e Corrente (I)", graphX + graphWidth / 2, graphY + 15);
+            
+            // Eixos (0 e máximo)
+            const zeroY = graphY + graphHeight - 10; // Fundo do gráfico
+            const topY = graphY + 20; // Topo do gráfico
+            const graphRange = zeroY - topY;
+
+            // Escala (max valores são conhecidos)
+            const maxVc = voltage; // V_c se aproxima de V_bat
+            const maxI = I_max > 0 ? I_max : 1; // I começa em I_max
+            
+            const vcScale = graphRange / maxVc;
+            const iScale = graphRange / maxI;
+            
+            const pointSpacing = graphWidth / (maxMaxwellHistoryLength - 1);
+
+            // Desenhar linha de V_c (Tensão) - Azul
+            ctx.strokeStyle = "#60a5fa"; // Azul (Cor do Campo E)
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            for (let i = 0; i < vcHistory.length; i++) {
+                const x = graphX + i * pointSpacing;
+                const y = zeroY - vcHistory[i] * vcScale; // Invertido (0 é no topo)
+                if (i === 0) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            }
+            ctx.stroke();
+
+            // Desenhar linha de I (Corrente) - Verde
+            ctx.strokeStyle = "#10b981"; // Verde (Cor da Corrente J)
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            for (let i = 0; i < iHistory.length; i++) {
+                const x = graphX + i * pointSpacing;
+                const y = zeroY - iHistory[i] * iScale;
+                if (i === 0) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            }
+            ctx.stroke();
+
+            // Legenda de valores atuais
+            ctx.fillStyle = "#60a5fa";
+            ctx.font = "bold 12px sans-serif";
+            ctx.textAlign = "right";
+            const currentV = vcHistory[vcHistory.length - 1] || 0;
+            ctx.fillText(`${currentV.toFixed(1)} V`, graphX + graphWidth - 5, graphY + graphHeight - 15);
+
+            ctx.fillStyle = "#10b981";
+            const currentI_val = iHistory[iHistory.length - 1] || 0;
+            ctx.fillText(`${(currentI_val * 1000).toFixed(1)} mA`, graphX + graphWidth - 5, graphY + graphHeight - 2);
+        }
+
+        // --- Loop (Maxwell) ---
+        let current_q = 0;
+        let current_I = 0;
+        let Q_max = 0;
+        let I_max = 0;
+        function updateSimulation(deltaTime) {
+            const V_bat = voltage;
+            const tau = R * C;
+            Q_max = C * V_bat;
+            I_max = R > 0 ? V_bat / R : 0;
+            globalTime += deltaTime;
+            if (isRunning) {
+                simTime += deltaTime;
+            }
+            if (tau > 0) {
+                current_q = Q_max * (1 - Math.exp(-simTime / tau));
+                current_I = I_max * Math.exp(-simTime / tau);
+            } else {
+                current_q = 0;
+                current_I = 0;
+            }
+            if (current_q > Q_max * 0.999) {
+                current_q = Q_max;
+                current_I = 0;
+                if (isRunning) {
+                    isRunning = false;
+                    toggleBtn.textContent = "Iniciar Simulação";
+                    toggleBtn.className = "btn-primary";
+                }
+            }
+            chargeValue.textContent = (current_q * 1e3).toFixed(2);
+            const V_c = C > 0 ? current_q / C : 0;
+            const E = d_plate > 0 ? V_c / d_plate : 0;
+            eFieldValue.textContent = E.toFixed(0);
+            const B = (mu_0 * current_I) / (2 * Math.PI * r_bfield);
+            bFieldValue.textContent = (B * 1e9).toFixed(2);
+
+            // Popula os arrays do gráfico
+            vcHistory.push(V_c);
+            iHistory.push(current_I);
+
+            if (vcHistory.length > maxMaxwellHistoryLength) {
+                vcHistory.shift();
+                iHistory.shift();
+            }
+        }
+        let lastTime = performance.now();
+        function animate(now) {
+            const deltaTime = (now - lastTime) / 1000;
+            lastTime = now;
+            updateSimulation(deltaTime);
+            ctx.fillStyle = "#0a0a1a";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            drawMagneticField(current_I, I_max);
+            drawElectricField(current_q, Q_max);
+            drawCircuit();
+            
+            // Desenha o gráfico de Maxwell
+            drawMaxwellGraph();
+
+            requestAnimationFrame(animate);
+        }
+
+        // --- Event Listeners (Maxwell) ---
+        expHeader.addEventListener("click", () => {
+            const isVisible = expContent.style.display === "block";
+            expContent.style.display = isVisible ? "none" : "block";
+            expIcon.textContent = isVisible ? "[ + ]" : "[ − ]";
+        });
+        toggleBtn.addEventListener("click", () => {
+            isRunning = !isRunning;
+            toggleBtn.textContent = isRunning ? "Pausar" : "Iniciar Simulação";
+            toggleBtn.className = isRunning ? "btn-secondary" : "btn-primary";
+        });
+        function resetSimulation() {
+            isRunning = false;
+            simTime = 0;
+            toggleBtn.textContent = "Iniciar Simulação";
+            toggleBtn.className = "btn-primary";
+            
+            // Limpa o histórico do gráfico
+            vcHistory = [];
+            iHistory = [];
+
+            updateSimulation(0);
+        }
+        resetBtn.addEventListener("click", resetSimulation);
+        voltageSlider.addEventListener("input", (e) => {
+            voltage = Number.parseFloat(e.target.value);
+            voltageValue.textContent = voltage.toFixed(1);
+            resetSimulation();
+        });
+        rSlider.addEventListener("input", (e) => {
+            R = Number.parseFloat(e.target.value) * 1000;
+            rValue.textContent = (R / 1000).toFixed(1);
+            resetSimulation();
+        });
+        cSlider.addEventListener("input", (e) => {
+            C = Number.parseFloat(e.target.value) * 1e-3;
+            cValue.textContent = (C * 1e3).toFixed(1);
+            resetSimulation();
+        });
+        showEFieldCheckbox.addEventListener("change", (e) => { showEField = e.target.checked; });
+        showBFieldCheckbox.addEventListener("change", (e) => { showBField = e.target.checked; });
+
+        // ========================================
+        // SIMULAÇÃO DE FARADAY (faraday-simulation.js)
+        // ========================================
+        const faradayCanvas = document.getElementById("faradayCanvas");
+        const faradayCtx = faradayCanvas.getContext("2d");
+
+        function resizeFaradayCanvas() {
+            const rect = faradayCanvas.getBoundingClientRect();
+            if (rect.width > 0 && rect.height > 0) {
+                faradayCanvas.width = rect.width;
+                faradayCanvas.height = rect.height;
+            }
+        }
+
+        // --- Estado (Faraday) ---
+        let magnetX = 100;
+        let magnetY = 300;
+        let isDragging = false;
+        let dragOffsetX = 0;
+        let dragOffsetY = 0;
+        let lastMagnetX = magnetX;
+        let lastMagnetY = magnetY;
+        let magnetSpeedMultiplier = 1.5;
+        let numCoilTurns = 6;
+        let fieldStrengthMultiplier = 1.0;
+        let magnetPolarity = 1; // 1 = N em cima, -1 = S em cima
+        
+        let currentHistory = [];
+        const maxHistoryLength = 150;
+
+        // *** NOVO: Variáveis para suavizar a exibição ***
+        let smoothedEMF = 0;
+        let smoothedCurrent = 0;
+        let smoothedFlux = 0;
+        
+        const getCoilCenterX = () => faradayCanvas.width * 0.4;
+        const getCoilCenterY = () => faradayCanvas.height / 2;
+        const getCoilRadius = () => Math.min(faradayCanvas.width, faradayCanvas.height) * 0.15;
+        const getCoilWireThickness = () => Math.max(10, getCoilRadius() * 0.12);
+        const getMagnetWidth = () => Math.max(80, getCoilRadius() * 0.85);
+        const getMagnetHeight = () => getMagnetWidth() * 2;
+
+        // --- DOM Elements (Faraday) ---
+        const resetFaradayBtn = document.getElementById("resetFaradayBtn");
+        const togglePolarityBtn = document.getElementById("togglePolarityBtn");
+        const magnetSpeedSlider = document.getElementById("magnetSpeedSlider");
+        const magnetSpeedValue = document.getElementById("magnetSpeedValue");
+        const coilTurnsSlider = document.getElementById("coilTurnsSlider");
+        const coilTurnsValue = document.getElementById("coilTurnsValue");
+        const fieldStrengthSlider = document.getElementById("fieldStrengthSlider");
+        const fieldStrengthValue = document.getElementById("fieldStrengthValue");
+        const emfValue = document.getElementById("emfValue");
+        const inducedCurrentValue = document.getElementById("inducedCurrentValue");
+        const fluxValue = document.getElementById("fluxValue");
+        const faradayExpHeader = document.getElementById("faradayExpHeader");
+        const faradayExpContent = document.getElementById("faradayExpContent");
+        const faradayExpIcon = document.getElementById("faradayExpIcon");
+
+        // --- Event Listeners (Faraday) ---
+        faradayExpHeader.addEventListener("click", () => {
+            const isVisible = faradayExpContent.style.display === "block";
+            faradayExpContent.style.display = isVisible ? "none" : "block";
+            faradayExpIcon.textContent = isVisible ? "[ + ]" : "[ − ]";
+        });
+        resetFaradayBtn.addEventListener("click", () => {
+            magnetX = 100;
+            magnetY = faradayCanvas.height / 2;
+            lastMagnetX = magnetX;
+            lastMagnetY = magnetY;
+            // *** Reseta os valores suavizados também ***
+            smoothedEMF = 0;
+            smoothedCurrent = 0;
+            smoothedFlux = 0;
+        });
+        togglePolarityBtn.addEventListener("click", () => {
+            magnetPolarity *= -1;
+            togglePolarityBtn.textContent = magnetPolarity === 1 ? "Inverter Polaridade (N↔S)" : "Inverter Polaridade (S↔N)";
+        });
+        magnetSpeedSlider.addEventListener("input", (e) => {
+            magnetSpeedMultiplier = Number.parseFloat(e.target.value);
+            magnetSpeedValue.textContent = magnetSpeedMultiplier.toFixed(1);
+        });
+        coilTurnsSlider.addEventListener("input", (e) => {
+            numCoilTurns = Number.parseInt(e.target.value);
+            coilTurnsValue.textContent = numCoilTurns;
+        });
+        fieldStrengthSlider.addEventListener("input", (e) => {
+            fieldStrengthMultiplier = Number.parseFloat(e.target.value);
+            fieldStrengthValue.textContent = fieldStrengthMultiplier.toFixed(1);
+        });
+        function getMousePos(e) {
+            const rect = faradayCanvas.getBoundingClientRect();
+            const scaleX = faradayCanvas.width / rect.width;
+            const scaleY = faradayCanvas.height / rect.height;
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return {
+                x: (clientX - rect.left) * scaleX,
+                y: (clientY - rect.top) * scaleY,
+            };
+        }
+        function isPointInMagnet(x, y) {
+            const magnetWidth = getMagnetWidth();
+            const magnetHeight = getMagnetHeight();
+            return (
+                x >= magnetX - magnetWidth / 2 &&
+                x <= magnetX + magnetWidth / 2 &&
+                y >= magnetY - magnetHeight / 2 &&
+                y <= magnetY + magnetHeight / 2
+            );
+        }
+        faradayCanvas.addEventListener("mousedown", (e) => {
+            const pos = getMousePos(e);
+            if (isPointInMagnet(pos.x, pos.y)) {
+                isDragging = true;
+                dragOffsetX = pos.x - magnetX;
+                dragOffsetY = pos.y - magnetY;
+                faradayCanvas.classList.add("dragging");
+                faradayCanvas.classList.remove("draggable");
+            }
+        });
+        faradayCanvas.addEventListener("mousemove", (e) => {
+            const pos = getMousePos(e);
+            if (isDragging) {
+                magnetX = pos.x - dragOffsetX;
+                magnetY = pos.y - dragOffsetY;
+                const magnetWidth = getMagnetWidth();
+                const magnetHeight = getMagnetHeight();
+                magnetX = Math.max(magnetWidth / 2 + 10, Math.min(faradayCanvas.width - magnetWidth / 2 - 10, magnetX));
+                magnetY = Math.max(magnetHeight / 2 + 10, Math.min(faradayCanvas.height - magnetHeight / 2 - 10, magnetY));
+            } else {
+                if (isPointInMagnet(pos.x, pos.y)) {
+                    faradayCanvas.style.cursor = "grab";
+                } else {
+                    faradayCanvas.style.cursor = "default";
+                }
+            }
+        });
+        faradayCanvas.addEventListener("mouseup", () => {
+            isDragging = false;
+            faradayCanvas.classList.remove("dragging");
+            faradayCanvas.classList.add("draggable");
+        });
+        faradayCanvas.addEventListener("mouseleave", () => {
+            isDragging = false;
+            faradayCanvas.classList.remove("dragging");
+            faradayCanvas.classList.add("draggable");
+        });
+        faradayCanvas.addEventListener("touchstart", (e) => {
+            e.preventDefault();
+            const pos = getMousePos(e);
+            if (isPointInMagnet(pos.x, pos.y)) {
+                isDragging = true;
+                dragOffsetX = pos.x - magnetX;
+                dragOffsetY = pos.y - magnetY;
+            }
+        }, { passive: false });
+        faradayCanvas.addEventListener("touchmove", (e) => {
+            e.preventDefault();
+            if (isDragging) {
+                const pos = getMousePos(e);
+                magnetX = pos.x - dragOffsetX;
+                magnetY = pos.y - dragOffsetY;
+                const magnetWidth = getMagnetWidth();
+                const magnetHeight = getMagnetHeight();
+                magnetX = Math.max(magnetWidth / 2 + 10, Math.min(faradayCanvas.width - magnetWidth / 2 - 10, magnetX));
+                magnetY = Math.max(magnetHeight / 2 + 10, Math.min(faradayCanvas.height - magnetHeight / 2 - 10, magnetY));
+            }
+        }, { passive: false });
+        faradayCanvas.addEventListener("touchend", () => { isDragging = false; });
+
+        // --- Funções de Desenho (Faraday) ---
+        function drawFieldArrow(ctx, x, y, angle) {
+            const size = 10;
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+            ctx.fillStyle = "rgba(249, 115, 22, 0.75)";
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(-size, -size / 2.5);
+            ctx.lineTo(-size, size / 2.5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+        
+        function drawMagnet(x, y) {
+            const width = getMagnetWidth();
+            const height = getMagnetHeight();
+            
+            // Sombra
+            faradayCtx.fillStyle = "rgba(0,0,0,0.35)";
+            faradayCtx.fillRect(x - width / 2 + 3, y - height / 2 + 3, width, height);
+            
+            const isNorthTop = magnetPolarity === 1;
+            
+            // Polo superior
+            const topGradient = faradayCtx.createLinearGradient(x, y - height / 2, x, y);
+            if (isNorthTop) {
+                topGradient.addColorStop(0, "#ef4444");
+                topGradient.addColorStop(1, "#991b1b");
+            } else {
+                topGradient.addColorStop(0, "#3b82f6");
+                topGradient.addColorStop(1, "#1e3a8a");
+            }
+            faradayCtx.fillStyle = topGradient;
+            faradayCtx.fillRect(x - width / 2, y - height / 2, width, height / 2);
+            
+            // Polo inferior
+            const bottomGradient = faradayCtx.createLinearGradient(x, y, x, y + height / 2);
+            if (isNorthTop) {
+                bottomGradient.addColorStop(0, "#3b82f6");
+                bottomGradient.addColorStop(1, "#1e3a8a");
+            } else {
+                bottomGradient.addColorStop(0, "#ef4444");
+                bottomGradient.addColorStop(1, "#991b1b");
+            }
+            faradayCtx.fillStyle = bottomGradient;
+            faradayCtx.fillRect(x - width / 2, y, width, height / 2);
+            
+            // Bordas
+            faradayCtx.strokeStyle = "#111";
+            faradayCtx.lineWidth = 3;
+            faradayCtx.strokeRect(x - width / 2, y - height / 2, width, height);
+            
+            // Linha divisória
+            faradayCtx.strokeStyle = "#374151";
+            faradayCtx.lineWidth = 3;
+            faradayCtx.beginPath();
+            faradayCtx.moveTo(x - width / 2, y);
+            faradayCtx.lineTo(x + width / 2, y);
+            faradayCtx.stroke();
+            
+            faradayCtx.fillStyle = "white";
+            const fontSize = Math.max(28, width * 0.55);
+            faradayCtx.font = `bold ${fontSize}px sans-serif`;
+            faradayCtx.textAlign = "center";
+            faradayCtx.textBaseline = "middle";
+            faradayCtx.fillText(isNorthTop ? "N" : "S", x, y - height / 4);
+            faradayCtx.fillText(isNorthTop ? "S" : "N", x, y + height / 4);
+        }
+        
+        function drawMagneticFieldLines(mx, my) {
+            const magHeight = getMagnetHeight();
+            const magWidth = getMagnetWidth();
+            const strength = fieldStrengthMultiplier;
+            
+            const lineAnimOffset = (performance.now() * 0.0003) % 1;
+            const time = performance.now() * 0.0005;
+            
+            const numFieldLines = 6;
+            
+            for (let i = 0; i < numFieldLines; i++) {
+                const pulseOffset = (lineAnimOffset + i * 0.15) % 1;
+                const alpha = 0.5 + Math.sin(pulseOffset * Math.PI * 2) * 0.15;
+                faradayCtx.strokeStyle = `rgba(249, 115, 22, ${alpha})`;
+                faradayCtx.lineWidth = 2.5;
+                
+                const lineDistance = (i + 1) * 25 * strength;
+                const verticalOffset = i * 8;
+                
+                // Pontos de saída e entrada (sempre do topo para baixo, independente da polaridade)
+                const startX = mx;
+                const startY = my - magHeight / 2 + 5 + verticalOffset;
+                const endX = mx;
+                const endY = my + magHeight / 2 - 5 - verticalOffset;
+                
+                const controlX_right = mx + lineDistance + (i * 15);
+                const controlY_right = (startY + endY) / 2;
+                
+                const controlX_left = mx - lineDistance - (i * 15);
+                const controlY_left = (startY + endY) / 2;
+                
+                // Linha à direita
+                faradayCtx.beginPath();
+                faradayCtx.moveTo(startX, startY);
+                faradayCtx.bezierCurveTo(
+                    startX + lineDistance * 0.3, startY - lineDistance * 0.2,
+                    controlX_right, controlY_right,
+                    endX, endY
+                );
+                faradayCtx.stroke();
+                
+                // Linha à esquerda
+                faradayCtx.beginPath();
+                faradayCtx.moveTo(startX, startY);
+                faradayCtx.bezierCurveTo(
+                    startX - lineDistance * 0.3, startY - lineDistance * 0.2,
+                    controlX_left, controlY_left,
+                    endX, endY
+                );
+                faradayCtx.stroke();
+                
+                const arrowPos = (time + (i * 0.15)) % 1;
+                const t = arrowPos;
+                
+                // Seta na linha direita
+                const x_r = Math.pow(1-t, 3) * startX + 
+                            3 * Math.pow(1-t, 2) * t * (startX + lineDistance * 0.3) +
+                            3 * (1-t) * Math.pow(t, 2) * controlX_right +
+                            Math.pow(t, 3) * endX;
+                const y_r = Math.pow(1-t, 3) * startY + 
+                            3 * Math.pow(1-t, 2) * t * (startY - lineDistance * 0.2) +
+                            3 * (1-t) * Math.pow(t, 2) * controlY_right +
+                            Math.pow(t, 3) * endY;
+                
+                const dx_r = -3 * Math.pow(1-t, 2) * startX + 
+                             3 * Math.pow(1-t, 2) * (startX + lineDistance * 0.3) - 
+                             6 * (1-t) * t * (startX + lineDistance * 0.3) + 
+                             6 * (1-t) * t * controlX_right - 
+                             3 * Math.pow(t, 2) * controlX_right + 
+                             3 * Math.pow(t, 2) * endX;
+                const dy_r = -3 * Math.pow(1-t, 2) * startY + 
+                             3 * Math.pow(1-t, 2) * (startY - lineDistance * 0.2) - 
+                             6 * (1-t) * t * (startY - lineDistance * 0.2) + 
+                             6 * (1-t) * t * controlY_right - 
+                             3 * Math.pow(t, 2) * controlY_right + 
+                             3 * Math.pow(t, 2) * endY;
+                
+                // Inverter direção da seta baseado na polaridade
+                const arrowAngle = magnetPolarity === 1 
+                    ? Math.atan2(dy_r, dx_r) 
+                    : Math.atan2(-dy_r, -dx_r);
+                drawFieldArrow(faradayCtx, x_r, y_r, arrowAngle);
+                
+                // Seta na linha esquerda
+                const x_l = Math.pow(1-t, 3) * startX + 
+                            3 * Math.pow(1-t, 2) * t * (startX - lineDistance * 0.3) +
+                            3 * (1-t) * Math.pow(t, 2) * controlX_left +
+                            Math.pow(t, 3) * endX;
+                const y_l = Math.pow(1-t, 3) * startY + 
+                            3 * Math.pow(1-t, 2) * t * (startY - lineDistance * 0.2) +
+                            3 * (1-t) * Math.pow(t, 2) * controlY_left +
+                            Math.pow(t, 3) * endY;
+                
+                const dx_l = -3 * Math.pow(1-t, 2) * startX + 
+                             3 * Math.pow(1-t, 2) * (startX - lineDistance * 0.3) - 
+                             6 * (1-t) * t * (startX - lineDistance * 0.3) + 
+                             6 * (1-t) * t * controlX_left - 
+                             3 * Math.pow(t, 2) * controlX_left + 
+                             3 * Math.pow(t, 2) * endX;
+                const dy_l = -3 * Math.pow(1-t, 2) * startY + 
+                             3 * Math.pow(1-t, 2) * (startY - lineDistance * 0.2) - 
+                             6 * (1-t) * t * (startY - lineDistance * 0.2) + 
+                             6 * (1-t) * t * controlY_left - 
+                             3 * Math.pow(t, 2) * controlY_left + 
+                             3 * Math.pow(t, 2) * endY;
+                
+                const arrowAngleL = magnetPolarity === 1 
+                    ? Math.atan2(dy_l, dx_l) 
+                    : Math.atan2(-dy_l, -dx_l);
+                drawFieldArrow(faradayCtx, x_l, y_l, arrowAngleL);
+            }
+        }
+        
+        function drawElectronFlow(cx, cy, lampX, lampY, currentStrength, lampSize) {
+            if (Math.abs(currentStrength) < 0.01) return;
+            
+            const coilR = getCoilRadius();
+            const verticalRadius = coilR * 0.35;
+            
+            // VELOCIDADE REDUZIDA: 0.0008 -> 0.0004
+            const time = performance.now() * 0.0004; 
+            const numParticles = 8;
+            const particleSize = 4;
+            
+            // Cor das partículas baseada na direção da corrente
+            const particleColor = currentStrength > 0 
+                ? `rgba(16, 185, 129, ${Math.min(1, Math.abs(currentStrength) * 2)})` 
+                : `rgba(239, 68, 68, ${Math.min(1, Math.abs(currentStrength) * 2)})`;
+            
+            faradayCtx.fillStyle = particleColor;
+            
+            // Fio superior: da bobina até a lâmpada
+            const topWireY = cy - verticalRadius - 60;
+            const topWireLength = lampX - cx;
+            
+            for (let i = 0; i < numParticles; i++) {
+                const progress = ((time + i / numParticles) % 1);
+                let x, y;
+                
+                if (currentStrength > 0) {
+                    // Fluxo no sentido horário
+                    if (progress < 0.25) {
+                        // Subindo pela bobina
+                        const t = progress / 0.25;
+                        x = cx;
+                        y = cy - verticalRadius * (1 - t) - verticalRadius * t;
+                    } else if (progress < 0.5) {
+                        // Indo para a direita no fio superior
+                        const t = (progress - 0.25) / 0.25;
+                        x = cx + topWireLength * t;
+                        y = topWireY;
+                    } else if (progress < 0.75) {
+                        // Descendo pela lâmpada
+                        const t = (progress - 0.5) / 0.25;
+                        x = lampX;
+                        y = lampY - lampSize + (lampSize * 2) * t;
+                    } else {
+                        // Voltando pela parte inferior
+                        const t = (progress - 0.75) / 0.25;
+                        x = lampX - topWireLength * t;
+                        y = cy + verticalRadius + 60;
+                    }
+                } else {
+                    // Fluxo no sentido anti-horário
+                    if (progress < 0.25) {
+                        const t = progress / 0.25;
+                        x = cx + topWireLength * t;
+                        y = cy + verticalRadius + 60;
+                    } else if (progress < 0.5) {
+                        const t = (progress - 0.25) / 0.25;
+                        x = lampX;
+                        y = lampY + lampSize - (lampSize * 2) * t;
+                    } else if (progress < 0.75) {
+                        const t = (progress - 0.5) / 0.25;
+                        x = lampX - topWireLength * t;
+                        y = topWireY;
+                    } else {
+                        const t = (progress - 0.75) / 0.25;
+                        x = cx;
+                        y = cy - verticalRadius - verticalRadius * (1 - t);
+                    }
+                }
+                
+                // Desenha a partícula com brilho
+                faradayCtx.beginPath();
+                faradayCtx.arc(x, y, particleSize, 0, Math.PI * 2);
+                faradayCtx.fill();
+                
+                // Halo ao redor da partícula
+                faradayCtx.fillStyle = particleColor.replace(/[\d.]+\)$/, '0.3)');
+                faradayCtx.beginPath();
+                faradayCtx.arc(x, y, particleSize * 2, 0, Math.PI * 2);
+                faradayCtx.fill();
+                
+                faradayCtx.fillStyle = particleColor;
+            }
+        }
+        
+        function drawCoil(cx, cy, currentStrength) {
+            const coilR = getCoilRadius();
+            const verticalRadius = coilR * 0.35;
+            const wireThickness = getCoilWireThickness();
+            const lampX = cx + coilR + Math.max(180, faradayCanvas.width * 0.18);
+            const lampY = cy;
+            const lampSize = Math.max(40, coilR * 0.55);
+            
+            faradayCtx.strokeStyle = "#6b7280";
+            faradayCtx.lineWidth = 5;
+            faradayCtx.beginPath();
+            faradayCtx.moveTo(cx, cy - verticalRadius);
+            faradayCtx.lineTo(cx, cy - verticalRadius - 60);
+            faradayCtx.lineTo(lampX, cy - verticalRadius - 60);
+            faradayCtx.lineTo(lampX, lampY - lampSize);
+            faradayCtx.stroke();
+            
+            faradayCtx.beginPath();
+            faradayCtx.moveTo(cx, cy + verticalRadius);
+            faradayCtx.lineTo(cx, cy + verticalRadius + 60);
+            faradayCtx.lineTo(lampX, cy + verticalRadius + 60);
+            faradayCtx.lineTo(lampX, lampY + lampSize);
+            faradayCtx.stroke();
+            
+            drawElectronFlow(cx, cy, lampX, lampY, currentStrength, lampSize);
+            
+            // Desenha a lâmpada
+            drawLightBulb(lampX, lampY, Math.min(1, Math.abs(currentStrength) * 5), lampSize);
+            
+            // Desenha as espiras da bobina
+            for (let i = 0; i < numCoilTurns; i++) {
+                const offset = (i - numCoilTurns / 2) * (wireThickness * 0.75);
+                const alpha = 0.7 + (i / numCoilTurns) * 0.3;
+                
+                // Sombra
+                faradayCtx.strokeStyle = `rgba(0,0,0,${alpha * 0.3})`;
+                faradayCtx.lineWidth = wireThickness + 3;
+                faradayCtx.beginPath();
+                faradayCtx.ellipse(cx + offset + 2, cy + 2, coilR, verticalRadius, 0, 0, Math.PI * 2);
+                faradayCtx.stroke();
+                
+                // Espira
+                faradayCtx.strokeStyle = `rgba(167, 139, 250, ${alpha})`;
+                faradayCtx.lineWidth = wireThickness;
+                faradayCtx.beginPath();
+                faradayCtx.ellipse(cx + offset, cy, coilR, verticalRadius, 0, 0, Math.PI * 2);
+                faradayCtx.stroke();
+            }
+            
+            // Setas de corrente induzida
+            if (Math.abs(currentStrength) > 0.01) {
+                const arrows = 6;
+                const arrowColor = `rgba(16, 185, 129, ${Math.min(1, Math.abs(currentStrength))})`;
+                faradayCtx.fillStyle = arrowColor;
+                const animOffset = (performance.now() * 0.002) % (Math.PI * 2);
+                
+                for (let i = 0; i < arrows; i++) {
+                    let ang = (i / arrows) * Math.PI * 2 + animOffset;
+                    if (currentStrength < 0) ang = -ang;
+                    const x = cx + Math.cos(ang) * coilR;
+                    const y = cy + Math.sin(ang) * verticalRadius;
+                    
+                    if (Math.sin(ang) > 0) {
+                        faradayCtx.save();
+                        faradayCtx.translate(x, y);
+                        faradayCtx.rotate(currentStrength > 0 ? Math.PI / 2 : -Math.PI / 2);
+                        const arrowSize = Math.max(8, wireThickness * 0.8);
+                        faradayCtx.beginPath();
+                        faradayCtx.moveTo(0, -arrowSize);
+                        faradayCtx.lineTo(arrowSize, 0);
+                        faradayCtx.lineTo(0, arrowSize);
+                        faradayCtx.closePath();
+                        faradayCtx.fill();
+                        faradayCtx.restore();
+                    }
+                }
+            }
+        }
+        
+        function drawLightBulb(x, y, brightness, size = 40) {
+            const baseWidth = size * 0.7;
+            const baseHeight = size * 0.5;
+            
+            // Base da lâmpada
+            faradayCtx.fillStyle = "#9ca3af";
+            faradayCtx.fillRect(x - baseWidth / 2, y + size * 0.6, baseWidth, baseHeight);
+            faradayCtx.fillRect(x - baseWidth * 0.8 / 2, y + size * 0.6, baseWidth * 0.8, baseHeight * 0.6);
+            
+            // Contatos
+            faradayCtx.strokeStyle = "#4b5563";
+            faradayCtx.lineWidth = 3;
+            faradayCtx.beginPath();
+            faradayCtx.moveTo(x - baseWidth / 2, y + size * 0.8);
+            faradayCtx.lineTo(x - baseWidth / 2, y + size * 0.65);
+            faradayCtx.stroke();
+            
+            faradayCtx.beginPath();
+            faradayCtx.moveTo(x + baseWidth / 2, y + size * 0.8);
+            faradayCtx.lineTo(x + baseWidth / 2, y + size * 0.65);
+            faradayCtx.stroke();
+            
+            // LÓGICA DO HALO CORRIGIDA
+            if (brightness > 0.05) {
+                const baseRadius = size * 1.3;
+                const maxAdditionalRadius = size * 2.5; 
+                const dynamicRadius = baseRadius + maxAdditionalRadius * brightness;
+                
+                const pulse = 0.9 + 0.1 * Math.sin(performance.now() * 0.01);
+                const finalBrightness = brightness * pulse;
+                
+                const haloGradient = faradayCtx.createRadialGradient(x, y, baseRadius * 0.5, x, y, dynamicRadius);
+                haloGradient.addColorStop(0, `rgba(255, 255, 180, ${finalBrightness * 0.8})`);
+                haloGradient.addColorStop(0.7, `rgba(255, 255, 150, ${finalBrightness * 0.3})`);
+                haloGradient.addColorStop(1, `rgba(255, 255, 150, 0)`);
+
+                faradayCtx.fillStyle = haloGradient;
+                faradayCtx.beginPath();
+                faradayCtx.arc(x, y, dynamicRadius, 0, Math.PI * 2);
+                faradayCtx.fill();
+            }
+            
+            // Bulbo da lâmpada
+            const bulbGradient = faradayCtx.createRadialGradient(x, y, 0, x, y, size);
+            if (brightness > 0.05) {
+                const glowIntensity = Math.min(1, brightness * 1.5);
+                bulbGradient.addColorStop(0, `rgba(255, 255, 220, ${glowIntensity})`);
+                bulbGradient.addColorStop(0.3, `rgba(255, 245, 180, ${glowIntensity * 0.95})`);
+                bulbGradient.addColorStop(0.6, `rgba(255, 230, 120, ${glowIntensity * 0.8})`);
+                bulbGradient.addColorStop(1, "rgba(200, 200, 200, 0.7)");
+            } else {
+                bulbGradient.addColorStop(0, "rgba(120, 120, 120, 0.3)");
+                bulbGradient.addColorStop(1, "rgba(80, 80, 80, 0.5)");
+            }
+            faradayCtx.fillStyle = bulbGradient;
+            faradayCtx.beginPath();
+            faradayCtx.arc(x, y, size, 0, Math.PI * 2);
+            faradayCtx.fill();
+            
+            // Contorno do bulbo
+            faradayCtx.strokeStyle = "#6b7280";
+            faradayCtx.lineWidth = 2;
+            faradayCtx.beginPath();
+            faradayCtx.arc(x, y, size, 0, Math.PI * 2);
+            faradayCtx.stroke();
+            
+            // Filamento
+            if (brightness > 0.05) {
+                faradayCtx.strokeStyle = `rgba(255, 220, 100, ${Math.min(1, brightness * 1.3)})`;
+                faradayCtx.lineWidth = 5;
+            } else {
+                faradayCtx.strokeStyle = "#444";
+                faradayCtx.lineWidth = 2;
+            }
+            faradayCtx.beginPath();
+            faradayCtx.moveTo(x - size * 0.35, y);
+            faradayCtx.lineTo(x + size * 0.35, y);
+            faradayCtx.stroke();
+        }
+        
+        // Adicionando gráfico de corrente ao longo do tempo
+        function drawCurrentGraph() {
+            if (currentHistory.length < 2) return;
+            
+            const graphWidth = Math.min(300, faradayCanvas.width * 0.25);
+            const graphHeight = 120;
+            const graphX = faradayCanvas.width - graphWidth - 20;
+            const graphY = 20;
+            
+            // Fundo do gráfico
+            faradayCtx.fillStyle = "rgba(0, 0, 0, 0.7)";
+            faradayCtx.fillRect(graphX, graphY, graphWidth, graphHeight);
+            
+            // Borda
+            faradayCtx.strokeStyle = "rgba(96, 165, 250, 0.5)";
+            faradayCtx.lineWidth = 2;
+            faradayCtx.strokeRect(graphX, graphY, graphWidth, graphHeight);
+            
+            // Título
+            faradayCtx.fillStyle = "#60a5fa";
+            faradayCtx.font = "bold 14px sans-serif";
+            faradayCtx.textAlign = "center";
+            faradayCtx.fillText("Corrente Induzida (mA)", graphX + graphWidth / 2, graphY + 15);
+            
+            // Linha zero
+            const zeroY = graphY + graphHeight / 2;
+            faradayCtx.strokeStyle = "rgba(156, 163, 175, 0.3)";
+            faradayCtx.lineWidth = 1;
+            faradayCtx.beginPath();
+            faradayCtx.moveTo(graphX, zeroY);
+            faradayCtx.lineTo(graphX + graphWidth, zeroY);
+            faradayCtx.stroke();
+            
+            // Encontrar valor máximo para escala
+            const maxCurrent = Math.max(...currentHistory.map(Math.abs), 0.1);
+            const scale = (graphHeight / 2 - 10) / maxCurrent;
+            
+            // Desenhar linha do gráfico
+            faradayCtx.strokeStyle = "#10b981";
+            faradayCtx.lineWidth = 2;
+            faradayCtx.beginPath();
+            
+            const pointSpacing = graphWidth / (maxHistoryLength - 1);
+            
+            for (let i = 0; i < currentHistory.length; i++) {
+                const x = graphX + i * pointSpacing;
+                const y = zeroY - currentHistory[i] * scale;
+                
+                if (i === 0) {
+                    faradayCtx.moveTo(x, y);
+                } else {
+                    faradayCtx.lineTo(x, y);
+                }
+            }
+            faradayCtx.stroke();
+            
+            // Valor atual
+            faradayCtx.fillStyle = "#10b981";
+            faradayCtx.font = "bold 12px sans-serif";
+            faradayCtx.textAlign = "right";
+            const currentValue = currentHistory[currentHistory.length - 1] || 0;
+            faradayCtx.fillText(`${currentValue.toFixed(1)} mA`, graphX + graphWidth - 5, graphY + graphHeight - 5);
+        }
+        
+        // --- Física e Loop (Faraday) ---
+        function calculateEMF(deltaTime) {
+            const vx = ((magnetX - lastMagnetX) / deltaTime) * magnetSpeedMultiplier;
+            const vy = ((magnetY - lastMagnetY) / deltaTime) * magnetSpeedMultiplier;
+            const velocity = Math.sqrt(vx * vx + vy * vy);
+            
+            const cX = getCoilCenterX() || 0.01;
+            const cY = getCoilCenterY() || 0.01;
+
+            const dx = magnetX - cX;
+            const dy = magnetY - cY;
+            const distance = Math.max(1, Math.sqrt(dx * dx + dy * dy));
+            
+            const maxFlux = 10;
+            const flux = maxFlux * fieldStrengthMultiplier * Math.exp(-distance / 150) * magnetPolarity;
+            const fluxGradient = -flux / distance;
+            const dFluxDt = fluxGradient * ( (dx * vx + dy * vy) / distance );
+
+            const emf = numCoilTurns * dFluxDt;
+            const resistance = 10;
+            const current = emf / resistance;
+            
+            return { emf: Math.abs(emf), current, flux: Math.abs(flux) };
+        }
+        
+        let lastFaradayTime = performance.now();
+        function animateFaraday(now) {
+            const deltaTime = Math.max(0.001, (now - lastFaradayTime) / 1000);
+            lastFaradayTime = now;
+
+            // 1. Calcula os valores 'brutos' (reais)
+            const { emf: rawEmf, current: rawCurrent, flux: rawFlux } = calculateEMF(deltaTime);
+
+            const currentInMilliamps = rawCurrent * 100;
+            currentHistory.push(currentInMilliamps);
+            if (currentHistory.length > maxHistoryLength) {
+                currentHistory.shift();
+            }
+
+            // *** MUDANÇA AQUI: Suavização dos valores para exibição ***
+            // Um 'alpha' menor = mais suave. 0.1 é um bom começo.
+            const smoothingFactor = 0.1; 
+            smoothedEMF = (rawEmf * smoothingFactor) + (smoothedEMF * (1 - smoothingFactor));
+            smoothedCurrent = (currentInMilliamps * smoothingFactor) + (smoothedCurrent * (1 - smoothingFactor));
+            smoothedFlux = (rawFlux * smoothingFactor) + (smoothedFlux * (1 - smoothingFactor));
+            // *** FIM DA MUDANÇA ***
+
+            // 2. Atualiza os text boxes com os valores SUAVIZADOS
+            emfValue.textContent = smoothedEMF.toFixed(1);
+            inducedCurrentValue.textContent = smoothedCurrent.toFixed(1);
+            fluxValue.textContent = smoothedFlux.toFixed(1);
+
+            faradayCtx.fillStyle = "#0a0a1a";
+            faradayCtx.fillRect(0, 0, faradayCanvas.width, faradayCanvas.height);
+
+            const centerX = getCoilCenterX();
+            const centerY = getCoilCenterY();
+
+            drawMagneticFieldLines(magnetX, magnetY);
+            
+            // 3. Usa o valor BRUTO (rawCurrent) para a lâmpada e elétrons, para que fiquem 100% responsivos
+            drawCoil(centerX, centerY, rawCurrent); 
+            drawMagnet(magnetX, magnetY);
+            
+            drawCurrentGraph(); // O gráfico já usa um histórico, então está bom
+
+            lastMagnetX = magnetX;
+            lastMagnetY = magnetY;
+
+            requestAnimationFrame(animateFaraday);
+        }
+
+        // ========================================
+        // INICIALIZAÇÃO DA PÁGINA
+        // ========================================
+        resizeCanvas(); // Redimensiona o canvas de Maxwell (que está visível)
+        resetSimulation(); // Prepara a simulação de Maxwell
+        animate(performance.now()); // Inicia o loop de animação de Maxwell
+
+        // O loop de Faraday (animateFaraday) será iniciado quando a aba for clicada.
+        
+    });
+    </script>
+</body>
+</html>
